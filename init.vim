@@ -26,6 +26,7 @@ Plug 'nvim-lua/plenary.nvim'
 Plug 'ibhagwan/fzf-lua'
 
 Plug 'nvim-treesitter/nvim-treesitter', {'do': ':TSUpdate'}
+Plug 'mhinz/vim-signify'
 
 call plug#end()
 
