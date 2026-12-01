@@ -1,0 +1,5 @@
+from: markdown
+to: html5
+
+filters:
+  - html_tables.lua

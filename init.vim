@@ -122,13 +122,33 @@ autocmd FileType python nnoremap <buffer> <C-CR> :make!<CR>
 if has("win32")
     " The hoops with writing pandoc to a file and then having a second run
     " with pandoc with the --ascii flag is necessary as I did not get 
-    " the encoding wit hSet-Clipboard -AsHtml right. (It works however without
+    " the encoding with Set-Clipboard -AsHtml right. (It works however without
     " -AsHtml)
     autocmd FileType markdown nnoremap <buffer> <C-S-CR> :w !powershell.exe -Command "$TempFile = New-TemporaryFile; pandoc --embed-resources -f gfm --webtex='https://latex.codecogs.com/png.image?\%5Cdpi{300}' -t html -o $TempFile.FullName; pandoc --ascii -f html $TempFile.FullName \| Set-Clipboard -AsHtml; Remove-Item $TempFile"<CR>
     autocmd FileType markdown vnoremap <buffer> <C-S-CR> :'<,'>w !powershell.exe -Command "$TempFile = New-TemporaryFile; pandoc --embed-resources -f gfm --webtex='https://latex.codecogs.com/png.image?\%5Cdpi{300}' -t html -o $TempFile.FullName; pandoc --ascii -f html $TempFile.FullName \| Set-Clipboard -AsHtml; Remove-Item $TempFile"<CR>
 else
-    autocmd FileType markdown nnoremap <buffer> <C-S-CR> :w !pandoc --embed-resources -f gfm -t html --webtex='https://latex.codecogs.com/png.image?\%5Cdpi{300}' \| wl-copy -t text/html<CR><CR>
-    autocmd FileType markdown vnoremap <buffer> <C-S-CR> :'<,'>w !pandoc --embed-resources -f gfm -t html --webtex='https://latex.codecogs.com/png.image?\%5Cdpi{300}' \| wl-copy -t text/html<CR><CR>
+    " Convert markdown (whole buffer or selection) to HTML and copy it as text/html
+    function! s:MdToClipboard(line1, line2) abort
+      let l:cmd = [
+            \ 'pandoc',
+            \ '--data-dir=' . stdpath('config') . '/pandoc',
+            \ '--embed-resources', '-f', 'gfm', '-t', 'html',
+            \ '--webtex=https://latex.codecogs.com/png.image?%5Cdpi{300}',
+            \ '--lua-filter=html_tables.lua',
+            \ ]
+      let l:html = system(l:cmd, getline(a:line1, a:line2))
+      if v:shell_error
+        echoerr l:html
+        return
+      endif
+      let l:job = jobstart(['wl-copy', '--foreground', '-t', 'text/html'])
+      call chansend(l:job, '<meta charset="utf-8">' . l:html)
+      call chanclose(l:job, 'stdin')
+    endfunction
+
+    command! -range=% MdToClipboard call s:MdToClipboard(<line1>, <line2>)
+    autocmd FileType markdown nnoremap <buffer> <C-S-CR> <Cmd>MdToClipboard<CR>
+    autocmd FileType markdown vnoremap <buffer> <C-S-CR> :MdToClipboard<CR>
 endif
 
 " Enable spell-check in Markdown and Git commit
