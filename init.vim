@@ -132,9 +132,9 @@ else
       let l:cmd = [
             \ 'pandoc',
             \ '--data-dir=' . stdpath('config') . '/pandoc',
+            \ '-d', "html",
             \ '--embed-resources', '-f', 'gfm', '-t', 'html',
             \ '--webtex=https://latex.codecogs.com/png.image?%5Cdpi{300}',
-            \ '--lua-filter=html_tables.lua',
             \ ]
       let l:html = system(l:cmd, getline(a:line1, a:line2))
       if v:shell_error
